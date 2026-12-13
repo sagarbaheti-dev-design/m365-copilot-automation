@@ -1,0 +1,6 @@
+{
+  "from": "maria.alvarez@mail.example",
+  "subject": "Tax documents for this year",
+  "body": "Hi Elena, attached are my W-2 and the bank interest form. Thanks! Maria",
+  "attachments": ["Scan_W2_2026.pdf", "Coastal Bank 1099-INT 2026.pdf"]
+}

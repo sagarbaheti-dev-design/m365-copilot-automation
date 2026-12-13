@@ -1,0 +1,6 @@
+{
+  "from": "frontdesk@palmettodental.example",
+  "subject": "Q4 payroll",
+  "body": "Dr. Pereira asked me to send the Q4 payroll register.",
+  "attachments": ["Q4 payroll register.xlsx"]
+}

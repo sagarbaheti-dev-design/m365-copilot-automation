@@ -1,0 +1,6 @@
+{
+  "from": "ap@bluefinmarine.example",
+  "subject": "December statement",
+  "body": "Please find the December business bank statement attached.",
+  "attachments": ["December bank statement.pdf"]
+}

@@ -1,0 +1,6 @@
+{
+  "from": "taxhelp-refunds@mail.example",
+  "subject": "URGENT: W2 correction",
+  "body": "Open the attached W2 to process your refund.",
+  "attachments": ["W2.pdf"]
+}

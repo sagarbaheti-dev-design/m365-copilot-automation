@@ -1,0 +1,1058 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Cedarbrook LedgerBill (demo)",
+    "description": "Time, work in progress, invoices, payments and aging for the fictional Cedarbrook CPA Group.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Demo connector"
+    }
+  },
+  "host": "your-api-host.azurewebsites.net",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/billing/time-entries": {
+      "get": {
+        "operationId": "ListTimeEntries",
+        "summary": "List time entries",
+        "description": "List time entries for an engagement, optionally only unbilled ones.",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Engagement id"
+          },
+          {
+            "name": "unbilled_only",
+            "in": "query",
+            "required": false,
+            "type": "boolean",
+            "x-ms-summary": "Unbilled only",
+            "default": false
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/TimeEntry"
+              },
+              "title": "Response Listtimeentries"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/billing/engagements/{engagement_id}/wip": {
+      "get": {
+        "operationId": "GetEngagementWip",
+        "summary": "Unbilled time and billable amount for an engagement",
+        "description": "Unbilled hours, their value and the amount that would be billed for an engagement (fixed fee or hourly).",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Engagement id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/WipSummary"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/billing/invoices/draft": {
+      "post": {
+        "operationId": "CreateDraftInvoice",
+        "summary": "Build a draft invoice from an engagement's unbilled work; status becomes Pending approval",
+        "description": "Create a draft invoice from an engagement's unbilled work. The invoice waits in Pending approval for a partner.",
+        "parameters": [
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DraftInvoiceRequest"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Invoice"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/billing/invoices": {
+      "get": {
+        "operationId": "ListInvoices",
+        "summary": "List invoices by status or client, or only overdue ones",
+        "description": "List invoices by status or client, or only overdue invoices.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Status",
+            "enum": [
+              "Draft",
+              "Pending approval",
+              "Sent",
+              "Paid",
+              "Void"
+            ]
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Client id"
+          },
+          {
+            "name": "overdue_only",
+            "in": "query",
+            "required": false,
+            "type": "boolean",
+            "x-ms-summary": "Overdue only",
+            "default": false
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Invoice"
+              },
+              "title": "Response Listinvoices"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/billing/invoices/{invoice_id}": {
+      "get": {
+        "operationId": "GetInvoice",
+        "summary": "Get one invoice",
+        "description": "Get one invoice with its lines, total, amount paid and balance.",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Invoice id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Invoice"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/billing/invoices/{invoice_id}/approve": {
+      "post": {
+        "operationId": "ApproveInvoice",
+        "summary": "Approve a pending invoice; it is issued and its engagement marked Billed",
+        "description": "Approve a pending invoice so it is issued. Only a partner should approve.",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Invoice id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApproveRequest"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Invoice"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/billing/invoices/{invoice_id}/reject": {
+      "post": {
+        "operationId": "RejectInvoice",
+        "summary": "Void a pending invoice with the reviewer's reason; its time is released so it can be re-billed",
+        "description": "Void a pending invoice with a reason; its time goes back to unbilled.",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Invoice id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/RejectRequest"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Invoice"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/billing/invoices/{invoice_id}/payments": {
+      "post": {
+        "operationId": "RecordPayment",
+        "summary": "Record a client payment against an invoice",
+        "description": "Record a client payment against an issued invoice.",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Invoice id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PaymentCreate"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Invoice"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/billing/clients/{client_id}/balance": {
+      "get": {
+        "operationId": "GetClientBalance",
+        "summary": "Open and overdue balance for a client",
+        "description": "Open and overdue balance for one client, and how many days the oldest overdue invoice is late.",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Client id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/ClientBalance"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/billing/ar-aging": {
+      "get": {
+        "operationId": "GetArAging",
+        "summary": "Accounts receivable aging: current, 1-30, 31-60, 61-90 and 90+ days past due",
+        "description": "Accounts receivable aging buckets: current, 1-30, 31-60, 61-90 and 90+ days past due.",
+        "parameters": [
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/AgingBucket"
+              },
+              "title": "Response Getaraging"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/billing/receivables-summary": {
+      "get": {
+        "operationId": "GetReceivablesSummary",
+        "summary": "Open and overdue totals, aging buckets and the five oldest overdue invoices with client names",
+        "description": "Firm-wide receivables snapshot: open and overdue totals, aging buckets and the five oldest overdue invoices with client names. Use for 'how are collections' questions.",
+        "parameters": [
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/ReceivablesSummary"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    }
+  },
+  "definitions": {
+    "AgingBucket": {
+      "properties": {
+        "bucket": {
+          "type": "string",
+          "title": "Bucket",
+          "x-ms-summary": "Bucket"
+        },
+        "invoices": {
+          "type": "integer",
+          "title": "Invoices",
+          "x-ms-summary": "Invoices"
+        },
+        "amount": {
+          "type": "number",
+          "title": "Amount",
+          "x-ms-summary": "Amount"
+        }
+      },
+      "type": "object",
+      "required": [
+        "bucket",
+        "invoices",
+        "amount"
+      ],
+      "title": "AgingBucket"
+    },
+    "ApproveRequest": {
+      "properties": {
+        "approved_by": {
+          "type": "string",
+          "title": "Approved By",
+          "x-ms-summary": "Approved By"
+        },
+        "terms_days": {
+          "type": "integer",
+          "maximum": 120.0,
+          "minimum": 0.0,
+          "title": "Terms Days",
+          "default": 30,
+          "x-ms-summary": "Terms Days"
+        }
+      },
+      "type": "object",
+      "required": [
+        "approved_by"
+      ],
+      "title": "ApproveRequest"
+    },
+    "ClientBalance": {
+      "properties": {
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "open_invoices": {
+          "type": "integer",
+          "title": "Open Invoices",
+          "x-ms-summary": "Open Invoices"
+        },
+        "open_balance": {
+          "type": "number",
+          "title": "Open Balance",
+          "x-ms-summary": "Open Balance"
+        },
+        "overdue_balance": {
+          "type": "number",
+          "title": "Overdue Balance",
+          "x-ms-summary": "Overdue Balance"
+        },
+        "oldest_overdue_days": {
+          "type": "integer",
+          "title": "Oldest Overdue Days",
+          "x-ms-summary": "Oldest Overdue Days"
+        }
+      },
+      "type": "object",
+      "required": [
+        "client_id",
+        "open_invoices",
+        "open_balance",
+        "overdue_balance",
+        "oldest_overdue_days"
+      ],
+      "title": "ClientBalance"
+    },
+    "DraftInvoiceRequest": {
+      "properties": {
+        "engagement_id": {
+          "type": "string",
+          "title": "Engagement Id",
+          "x-ms-summary": "Engagement Id"
+        }
+      },
+      "type": "object",
+      "required": [
+        "engagement_id"
+      ],
+      "title": "DraftInvoiceRequest"
+    },
+    "Invoice": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "x-ms-summary": "Id"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "engagement_id": {
+          "type": "string",
+          "title": "Engagement Id",
+          "x-nullable": true,
+          "x-ms-summary": "Engagement Id"
+        },
+        "status": {
+          "$ref": "#/definitions/InvoiceStatus"
+        },
+        "issue_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Issue Date",
+          "x-nullable": true,
+          "x-ms-summary": "Issue Date"
+        },
+        "due_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Due Date",
+          "x-nullable": true,
+          "x-ms-summary": "Due Date"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/definitions/InvoiceLine"
+          },
+          "type": "array",
+          "title": "Lines",
+          "x-ms-summary": "Lines"
+        },
+        "total": {
+          "type": "number",
+          "title": "Total",
+          "x-ms-summary": "Total"
+        },
+        "amount_paid": {
+          "type": "number",
+          "title": "Amount Paid",
+          "default": 0.0,
+          "x-ms-summary": "Amount Paid"
+        },
+        "balance": {
+          "type": "number",
+          "title": "Balance",
+          "x-ms-summary": "Balance"
+        },
+        "approved_by": {
+          "type": "string",
+          "title": "Approved By",
+          "x-nullable": true,
+          "x-ms-summary": "Approved By"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Notes",
+          "default": [],
+          "x-ms-summary": "Notes"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "client_id",
+        "engagement_id",
+        "status",
+        "lines",
+        "total",
+        "balance"
+      ],
+      "title": "Invoice"
+    },
+    "InvoiceLine": {
+      "properties": {
+        "description": {
+          "type": "string",
+          "title": "Description",
+          "x-ms-summary": "Description"
+        },
+        "quantity": {
+          "type": "number",
+          "title": "Quantity",
+          "x-ms-summary": "Quantity"
+        },
+        "unit_price": {
+          "type": "number",
+          "title": "Unit Price",
+          "x-ms-summary": "Unit Price"
+        },
+        "amount": {
+          "type": "number",
+          "title": "Amount",
+          "x-ms-summary": "Amount"
+        }
+      },
+      "type": "object",
+      "required": [
+        "description",
+        "quantity",
+        "unit_price",
+        "amount"
+      ],
+      "title": "InvoiceLine"
+    },
+    "InvoiceStatus": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Pending approval",
+        "Sent",
+        "Paid",
+        "Void"
+      ],
+      "title": "InvoiceStatus"
+    },
+    "OverdueItem": {
+      "properties": {
+        "invoice_id": {
+          "type": "string",
+          "title": "Invoice Id",
+          "x-ms-summary": "Invoice Id"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "client_name": {
+          "type": "string",
+          "title": "Client Name",
+          "x-ms-summary": "Client Name"
+        },
+        "balance": {
+          "type": "number",
+          "title": "Balance",
+          "x-ms-summary": "Balance"
+        },
+        "due_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Due Date",
+          "x-ms-summary": "Due Date"
+        },
+        "days_overdue": {
+          "type": "integer",
+          "title": "Days Overdue",
+          "x-ms-summary": "Days Overdue"
+        }
+      },
+      "type": "object",
+      "required": [
+        "invoice_id",
+        "client_id",
+        "client_name",
+        "balance",
+        "due_date",
+        "days_overdue"
+      ],
+      "title": "OverdueItem"
+    },
+    "PaymentCreate": {
+      "properties": {
+        "amount": {
+          "type": "number",
+          "title": "Amount",
+          "minimum": 0.0,
+          "exclusiveMinimum": true,
+          "x-ms-summary": "Amount"
+        },
+        "method": {
+          "type": "string",
+          "title": "Method",
+          "description": "ACH, Check or Card",
+          "default": "ACH",
+          "x-ms-summary": "Method"
+        }
+      },
+      "type": "object",
+      "required": [
+        "amount"
+      ],
+      "title": "PaymentCreate"
+    },
+    "ReceivablesSummary": {
+      "properties": {
+        "open_total": {
+          "type": "number",
+          "title": "Open Total",
+          "x-ms-summary": "Open Total"
+        },
+        "overdue_count": {
+          "type": "integer",
+          "title": "Overdue Count",
+          "x-ms-summary": "Overdue Count"
+        },
+        "overdue_total": {
+          "type": "number",
+          "title": "Overdue Total",
+          "x-ms-summary": "Overdue Total"
+        },
+        "buckets": {
+          "items": {
+            "$ref": "#/definitions/AgingBucket"
+          },
+          "type": "array",
+          "title": "Buckets",
+          "x-ms-summary": "Buckets"
+        },
+        "oldest_overdue": {
+          "items": {
+            "$ref": "#/definitions/OverdueItem"
+          },
+          "type": "array",
+          "title": "Oldest Overdue",
+          "description": "Up to 5, oldest first",
+          "x-ms-summary": "Oldest Overdue"
+        }
+      },
+      "type": "object",
+      "required": [
+        "open_total",
+        "overdue_count",
+        "overdue_total",
+        "buckets",
+        "oldest_overdue"
+      ],
+      "title": "ReceivablesSummary"
+    },
+    "RejectRequest": {
+      "properties": {
+        "rejected_by": {
+          "type": "string",
+          "title": "Rejected By",
+          "x-ms-summary": "Rejected By"
+        },
+        "reason": {
+          "type": "string",
+          "title": "Reason",
+          "x-ms-summary": "Reason"
+        }
+      },
+      "type": "object",
+      "required": [
+        "rejected_by",
+        "reason"
+      ],
+      "title": "RejectRequest"
+    },
+    "TimeEntry": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "x-ms-summary": "Id"
+        },
+        "engagement_id": {
+          "type": "string",
+          "title": "Engagement Id",
+          "x-ms-summary": "Engagement Id"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "staff": {
+          "type": "string",
+          "title": "Staff",
+          "x-ms-summary": "Staff"
+        },
+        "work_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Work Date",
+          "x-ms-summary": "Work Date"
+        },
+        "hours": {
+          "type": "number",
+          "title": "Hours",
+          "x-ms-summary": "Hours"
+        },
+        "rate": {
+          "type": "number",
+          "title": "Rate",
+          "x-ms-summary": "Rate"
+        },
+        "description": {
+          "type": "string",
+          "title": "Description",
+          "x-ms-summary": "Description"
+        },
+        "invoice_id": {
+          "type": "string",
+          "title": "Invoice Id",
+          "x-nullable": true,
+          "x-ms-summary": "Invoice Id"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "engagement_id",
+        "client_id",
+        "staff",
+        "work_date",
+        "hours",
+        "rate",
+        "description"
+      ],
+      "title": "TimeEntry"
+    },
+    "WipSummary": {
+      "properties": {
+        "engagement_id": {
+          "type": "string",
+          "title": "Engagement Id",
+          "x-ms-summary": "Engagement Id"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "fee_type": {
+          "type": "string",
+          "title": "Fee Type",
+          "x-ms-summary": "Fee Type"
+        },
+        "unbilled_hours": {
+          "type": "number",
+          "title": "Unbilled Hours",
+          "x-ms-summary": "Unbilled Hours"
+        },
+        "unbilled_value": {
+          "type": "number",
+          "title": "Unbilled Value",
+          "x-ms-summary": "Unbilled Value"
+        },
+        "billable_amount": {
+          "type": "number",
+          "title": "Billable Amount",
+          "description": "Fixed fee, or hours x rate for hourly work",
+          "x-ms-summary": "Billable Amount"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/definitions/TimeEntry"
+          },
+          "type": "array",
+          "title": "Entries",
+          "x-ms-summary": "Entries"
+        }
+      },
+      "type": "object",
+      "required": [
+        "engagement_id",
+        "client_id",
+        "fee_type",
+        "unbilled_hours",
+        "unbilled_value",
+        "billable_amount",
+        "entries"
+      ],
+      "title": "WipSummary"
+    }
+  },
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "X-API-Key"
+    }
+  },
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://github.com/"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Productivity;Finance"
+    }
+  ]
+}

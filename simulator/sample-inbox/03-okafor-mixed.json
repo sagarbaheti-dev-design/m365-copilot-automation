@@ -1,0 +1,6 @@
+{
+  "from": "lena.okafor@mail.example",
+  "subject": "Brokerage form + a photo",
+  "body": "Here is our brokerage 1099. I also took a picture of something from daycare, not sure if you need it.",
+  "attachments": ["Brokerage_Consolidated_1099_2026.pdf", "IMG_2231.jpg"]
+}

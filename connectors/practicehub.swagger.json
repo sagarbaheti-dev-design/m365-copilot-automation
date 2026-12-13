@@ -1,0 +1,1196 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Cedarbrook PracticeHub (demo)",
+    "description": "Clients, engagements and document requests for the fictional Cedarbrook CPA Group.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Demo connector"
+    }
+  },
+  "host": "your-api-host.azurewebsites.net",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/pm/clients": {
+      "get": {
+        "operationId": "ListClients",
+        "summary": "List or search clients the caller can see",
+        "description": "Find clients by name or ID. Returns only clients the signed-in staff member is allowed to see.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Search",
+            "description": "Part of the client name or ID"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Client"
+              },
+              "title": "Response Listclients"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/clients/lookup": {
+      "get": {
+        "operationId": "MatchClientByEmail",
+        "summary": "Match an email sender to a client",
+        "description": "Match an incoming email's sender to a client by contact email, other known email or company domain. Used by the intake flow.",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Email",
+            "description": "Sender email address"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/ClientMatch"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/pm/clients/{client_id}": {
+      "get": {
+        "operationId": "GetClient",
+        "summary": "Get one client",
+        "description": "Get a client's contact details, assigned accountant and SharePoint folder.",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Client id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Client"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/clients/{client_id}/summary": {
+      "get": {
+        "operationId": "GetClientSummary",
+        "summary": "Status of a client: open work, missing documents, unbilled time and balance",
+        "description": "One-call status of a client: open engagements, documents still outstanding, unbilled time and open or overdue balance. Use this first when someone asks how a client is doing or what is holding up their work.",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Client id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/ClientSummary"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/clients/{client_id}/engagements": {
+      "get": {
+        "operationId": "ListClientEngagements",
+        "summary": "Engagements for one client",
+        "description": "List every engagement (tax return, bookkeeping, payroll, review) for one client.",
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Client id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Engagement"
+              },
+              "title": "Response Listclientengagements"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/engagements": {
+      "get": {
+        "operationId": "ListEngagements",
+        "summary": "List engagements, optionally by status or owner",
+        "description": "List engagements across clients, filtered by status (for example Ready to bill or Awaiting documents), owner email, or due within N days.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Status",
+            "enum": [
+              "Not started",
+              "Awaiting documents",
+              "In progress",
+              "In review",
+              "Ready to bill",
+              "Billed",
+              "Closed"
+            ]
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Owner",
+            "description": "Owner email"
+          },
+          {
+            "name": "due_within_days",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Due within days",
+            "minimum": 0,
+            "maximum": 365
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Engagement"
+              },
+              "title": "Response Listengagements"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/engagements/{engagement_id}": {
+      "get": {
+        "operationId": "GetEngagement",
+        "summary": "Get one engagement",
+        "description": "Get one engagement's type, tax year, status, owner, due date and fee arrangement.",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Engagement id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Engagement"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      },
+      "patch": {
+        "operationId": "UpdateEngagementStatus",
+        "summary": "Change an engagement's status",
+        "description": "Change an engagement's status. Confirm with the user before calling.",
+        "parameters": [
+          {
+            "name": "engagement_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Engagement id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/EngagementStatusUpdate"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/Engagement"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/pm/document-requests": {
+      "get": {
+        "operationId": "ListDocumentRequests",
+        "summary": "List document requests, for example outstanding ones older than N days",
+        "description": "List document requests. Use status=Requested to find documents a client still owes; older_than_days finds stale requests.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Status",
+            "enum": [
+              "Requested",
+              "Received",
+              "Waived"
+            ]
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Client id"
+          },
+          {
+            "name": "engagement_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Engagement id"
+          },
+          {
+            "name": "older_than_days",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "x-ms-summary": "Older than days",
+            "description": "Requested at least this many days ago",
+            "minimum": 0,
+            "maximum": 365
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/DocumentRequest"
+              },
+              "title": "Response Listdocumentrequests"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      },
+      "post": {
+        "operationId": "CreateDocumentRequest",
+        "summary": "Ask a client for a document",
+        "description": "Add a new document request to an engagement, for example ask for a missing 1099. Confirm with the user before calling.",
+        "parameters": [
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DocumentRequestCreate"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/DocumentRequest"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/document-requests/{request_id}/receive": {
+      "post": {
+        "operationId": "MarkDocumentReceived",
+        "summary": "Mark a requested document as received and filed",
+        "description": "Mark a document request as received and record where the file was filed.",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Request id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DocumentReceipt"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/DocumentRequest"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    },
+    "/pm/document-requests/{request_id}/reminders": {
+      "post": {
+        "operationId": "LogReminder",
+        "summary": "Record that a reminder was sent for a document request",
+        "description": "Record that a client was reminded about an outstanding document.",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Request id"
+          },
+          {
+            "name": "X-Acting-User",
+            "in": "header",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Acting user (UPN)",
+            "x-ms-visibility": "advanced",
+            "description": "Email/UPN of the staff member the call is made for. Copilot Studio fills this from the signed-in user; scheduled flows leave it empty."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ReminderLog"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/DocumentRequest"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "important"
+      }
+    },
+    "/pm/documents/classify": {
+      "post": {
+        "operationId": "ClassifyDocument",
+        "summary": "Suggest document type, tax year, file name and folder for an incoming file",
+        "description": "Suggest the document type, tax year, standard file name, target SharePoint folder and the open request an incoming file satisfies.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ClassifyRequest"
+            },
+            "x-ms-summary": "Body"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "$ref": "#/definitions/ClassifyResult"
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key"
+          },
+          "403": {
+            "description": "The acting user may not see this client"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "x-ms-visibility": "none"
+      }
+    }
+  },
+  "definitions": {
+    "ClassifyRequest": {
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "title": "File Name",
+          "x-ms-summary": "File Name"
+        },
+        "subject": {
+          "type": "string",
+          "title": "Subject",
+          "default": "",
+          "x-nullable": true,
+          "x-ms-summary": "Subject"
+        },
+        "body_excerpt": {
+          "type": "string",
+          "title": "Body Excerpt",
+          "default": "",
+          "x-nullable": true,
+          "x-ms-summary": "Body Excerpt"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-nullable": true,
+          "x-ms-summary": "Client Id"
+        },
+        "received_on": {
+          "type": "string",
+          "format": "date",
+          "title": "Received On",
+          "x-nullable": true,
+          "x-ms-summary": "Received On"
+        }
+      },
+      "type": "object",
+      "required": [
+        "file_name"
+      ],
+      "title": "ClassifyRequest"
+    },
+    "ClassifyResult": {
+      "properties": {
+        "doc_type": {
+          "type": "string",
+          "title": "Doc Type",
+          "x-ms-summary": "Doc Type"
+        },
+        "tax_year": {
+          "type": "integer",
+          "title": "Tax Year",
+          "x-ms-summary": "Tax Year"
+        },
+        "confidence": {
+          "type": "number",
+          "title": "Confidence",
+          "x-ms-summary": "Confidence"
+        },
+        "suggested_file_name": {
+          "type": "string",
+          "title": "Suggested File Name",
+          "x-ms-summary": "Suggested File Name"
+        },
+        "target_folder": {
+          "type": "string",
+          "title": "Target Folder",
+          "x-nullable": true,
+          "x-ms-summary": "Target Folder"
+        },
+        "matched_request_id": {
+          "type": "string",
+          "title": "Matched Request Id",
+          "description": "Open document request this file most likely satisfies",
+          "x-nullable": true,
+          "x-ms-summary": "Matched Request Id"
+        }
+      },
+      "type": "object",
+      "required": [
+        "doc_type",
+        "tax_year",
+        "confidence",
+        "suggested_file_name"
+      ],
+      "title": "ClassifyResult"
+    },
+    "Client": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "example": "CL-1001",
+          "x-ms-summary": "Id"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name",
+          "x-ms-summary": "Name"
+        },
+        "client_type": {
+          "type": "string",
+          "title": "Client Type",
+          "description": "Individual or Business",
+          "x-ms-summary": "Client Type"
+        },
+        "contact_name": {
+          "type": "string",
+          "title": "Contact Name",
+          "x-ms-summary": "Contact Name"
+        },
+        "contact_email": {
+          "type": "string",
+          "title": "Contact Email",
+          "x-ms-summary": "Contact Email"
+        },
+        "other_emails": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Other Emails",
+          "default": [],
+          "x-ms-summary": "Other Emails"
+        },
+        "email_domain": {
+          "type": "string",
+          "title": "Email Domain",
+          "description": "Business clients: mail from this domain matches the client",
+          "x-nullable": true,
+          "x-ms-summary": "Email Domain"
+        },
+        "assigned_staff": {
+          "type": "string",
+          "title": "Assigned Staff",
+          "description": "Staff email of the accountant who owns the client",
+          "x-ms-summary": "Assigned Staff"
+        },
+        "partner": {
+          "type": "string",
+          "title": "Partner",
+          "x-ms-summary": "Partner"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "default": "Active",
+          "x-ms-summary": "Status"
+        },
+        "folder_path": {
+          "type": "string",
+          "title": "Folder Path",
+          "description": "SharePoint folder for the client, relative to the Clients library",
+          "x-ms-summary": "Folder Path"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "client_type",
+        "contact_name",
+        "contact_email",
+        "assigned_staff",
+        "partner",
+        "folder_path"
+      ],
+      "title": "Client"
+    },
+    "ClientMatch": {
+      "properties": {
+        "matched": {
+          "type": "boolean",
+          "title": "Matched",
+          "x-ms-summary": "Matched"
+        },
+        "match_type": {
+          "type": "string",
+          "title": "Match Type",
+          "description": "contact_email, other_email or domain",
+          "x-nullable": true,
+          "x-ms-summary": "Match Type"
+        },
+        "client": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Client"
+            }
+          ],
+          "x-nullable": true,
+          "x-ms-summary": "Client"
+        }
+      },
+      "type": "object",
+      "required": [
+        "matched"
+      ],
+      "title": "ClientMatch"
+    },
+    "ClientSummary": {
+      "properties": {
+        "client": {
+          "$ref": "#/definitions/Client"
+        },
+        "open_engagements": {
+          "items": {
+            "$ref": "#/definitions/Engagement"
+          },
+          "type": "array",
+          "title": "Open Engagements",
+          "x-ms-summary": "Open Engagements"
+        },
+        "outstanding_documents": {
+          "items": {
+            "$ref": "#/definitions/DocumentRequest"
+          },
+          "type": "array",
+          "title": "Outstanding Documents",
+          "x-ms-summary": "Outstanding Documents"
+        },
+        "unbilled_hours": {
+          "type": "number",
+          "title": "Unbilled Hours",
+          "x-ms-summary": "Unbilled Hours"
+        },
+        "unbilled_value": {
+          "type": "number",
+          "title": "Unbilled Value",
+          "x-ms-summary": "Unbilled Value"
+        },
+        "open_balance": {
+          "type": "number",
+          "title": "Open Balance",
+          "x-ms-summary": "Open Balance"
+        },
+        "overdue_balance": {
+          "type": "number",
+          "title": "Overdue Balance",
+          "x-ms-summary": "Overdue Balance"
+        }
+      },
+      "type": "object",
+      "required": [
+        "client",
+        "open_engagements",
+        "outstanding_documents",
+        "unbilled_hours",
+        "unbilled_value",
+        "open_balance",
+        "overdue_balance"
+      ],
+      "title": "ClientSummary"
+    },
+    "DocRequestStatus": {
+      "type": "string",
+      "enum": [
+        "Requested",
+        "Received",
+        "Waived"
+      ],
+      "title": "DocRequestStatus"
+    },
+    "DocumentReceipt": {
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "title": "File Name",
+          "x-ms-summary": "File Name"
+        },
+        "file_url": {
+          "type": "string",
+          "title": "File Url",
+          "description": "Link to the filed document in SharePoint",
+          "x-nullable": true,
+          "x-ms-summary": "File Url"
+        }
+      },
+      "type": "object",
+      "required": [
+        "file_name"
+      ],
+      "title": "DocumentReceipt"
+    },
+    "DocumentRequest": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "x-ms-summary": "Id"
+        },
+        "engagement_id": {
+          "type": "string",
+          "title": "Engagement Id",
+          "x-ms-summary": "Engagement Id"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "doc_type": {
+          "type": "string",
+          "title": "Doc Type",
+          "x-ms-summary": "Doc Type"
+        },
+        "description": {
+          "type": "string",
+          "title": "Description",
+          "x-ms-summary": "Description"
+        },
+        "status": {
+          "$ref": "#/definitions/DocRequestStatus"
+        },
+        "requested_on": {
+          "type": "string",
+          "format": "date",
+          "title": "Requested On",
+          "x-ms-summary": "Requested On"
+        },
+        "received_on": {
+          "type": "string",
+          "format": "date",
+          "title": "Received On",
+          "x-nullable": true,
+          "x-ms-summary": "Received On"
+        },
+        "file_name": {
+          "type": "string",
+          "title": "File Name",
+          "x-nullable": true,
+          "x-ms-summary": "File Name"
+        },
+        "file_url": {
+          "type": "string",
+          "title": "File Url",
+          "x-nullable": true,
+          "x-ms-summary": "File Url"
+        },
+        "reminder_count": {
+          "type": "integer",
+          "title": "Reminder Count",
+          "default": 0,
+          "x-ms-summary": "Reminder Count"
+        },
+        "last_reminder_on": {
+          "type": "string",
+          "format": "date",
+          "title": "Last Reminder On",
+          "x-nullable": true,
+          "x-ms-summary": "Last Reminder On"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "engagement_id",
+        "client_id",
+        "doc_type",
+        "description",
+        "status",
+        "requested_on"
+      ],
+      "title": "DocumentRequest"
+    },
+    "DocumentRequestCreate": {
+      "properties": {
+        "engagement_id": {
+          "type": "string",
+          "title": "Engagement Id",
+          "x-ms-summary": "Engagement Id"
+        },
+        "doc_type": {
+          "type": "string",
+          "title": "Doc Type",
+          "x-ms-summary": "Doc Type"
+        },
+        "description": {
+          "type": "string",
+          "title": "Description",
+          "x-ms-summary": "Description"
+        }
+      },
+      "type": "object",
+      "required": [
+        "engagement_id",
+        "doc_type",
+        "description"
+      ],
+      "title": "DocumentRequestCreate"
+    },
+    "Engagement": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id",
+          "x-ms-summary": "Id"
+        },
+        "client_id": {
+          "type": "string",
+          "title": "Client Id",
+          "x-ms-summary": "Client Id"
+        },
+        "engagement_type": {
+          "type": "string",
+          "title": "Engagement Type",
+          "x-ms-summary": "Engagement Type"
+        },
+        "tax_year": {
+          "type": "integer",
+          "title": "Tax Year",
+          "x-ms-summary": "Tax Year"
+        },
+        "status": {
+          "$ref": "#/definitions/EngagementStatus"
+        },
+        "owner": {
+          "type": "string",
+          "title": "Owner",
+          "x-ms-summary": "Owner"
+        },
+        "due_date": {
+          "type": "string",
+          "format": "date",
+          "title": "Due Date",
+          "x-ms-summary": "Due Date"
+        },
+        "fee_type": {
+          "type": "string",
+          "title": "Fee Type",
+          "description": "Fixed or Hourly",
+          "x-ms-summary": "Fee Type"
+        },
+        "fixed_fee": {
+          "type": "number",
+          "title": "Fixed Fee",
+          "x-nullable": true,
+          "x-ms-summary": "Fixed Fee"
+        },
+        "budget_hours": {
+          "type": "number",
+          "title": "Budget Hours",
+          "x-ms-summary": "Budget Hours"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "client_id",
+        "engagement_type",
+        "tax_year",
+        "status",
+        "owner",
+        "due_date",
+        "fee_type",
+        "budget_hours"
+      ],
+      "title": "Engagement"
+    },
+    "EngagementStatus": {
+      "type": "string",
+      "enum": [
+        "Not started",
+        "Awaiting documents",
+        "In progress",
+        "In review",
+        "Ready to bill",
+        "Billed",
+        "Closed"
+      ],
+      "title": "EngagementStatus"
+    },
+    "EngagementStatusUpdate": {
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/EngagementStatus"
+        },
+        "note": {
+          "type": "string",
+          "title": "Note",
+          "x-nullable": true,
+          "x-ms-summary": "Note"
+        }
+      },
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "title": "EngagementStatusUpdate"
+    },
+    "ReminderLog": {
+      "properties": {
+        "channel": {
+          "type": "string",
+          "title": "Channel",
+          "description": "Email or Phone",
+          "default": "Email",
+          "x-ms-summary": "Channel"
+        },
+        "note": {
+          "type": "string",
+          "title": "Note",
+          "x-nullable": true,
+          "x-ms-summary": "Note"
+        }
+      },
+      "type": "object",
+      "title": "ReminderLog"
+    }
+  },
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "X-API-Key"
+    }
+  },
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://github.com/"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Productivity;Finance"
+    }
+  ]
+}
